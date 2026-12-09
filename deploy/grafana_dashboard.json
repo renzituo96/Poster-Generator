@@ -1,0 +1,48 @@
+{
+  "title": "海报自动生成系统 · 核心可观测性四面板",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "请求量与错误率 (负载)",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "sum(rate(poster_http_requests_total[1m])) * 60", "legendFormat": "请求/分钟" },
+        { "expr": "sum(rate(poster_http_requests_total{status=~\"5..\"}[1m])) * 60", "legendFormat": "5xx 错误/分钟" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "任务延迟分位 p50 / p95 (体验)",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(poster_task_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p50 (s)" },
+        { "expr": "histogram_quantile(0.95, sum(rate(poster_task_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p95 (s)" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "任务队列长度 (堆积)",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "poster_queue_length", "legendFormat": "poster_queue_length" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "GPU 利用率 / 显存 / 温度 (瓶颈)",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "poster_gpu_utilization_percent", "legendFormat": "GPU 利用率 %" },
+        { "expr": "poster_gpu_memory_used_mb", "legendFormat": "显存占用 MiB" },
+        { "expr": "poster_gpu_temp_celsius", "legendFormat": "GPU 温度 ℃" }
+      ]
+    }
+  ]
+}

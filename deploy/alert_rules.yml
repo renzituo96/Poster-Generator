@@ -1,0 +1,49 @@
+groups:
+  - name: poster_service_alerts
+    rules:
+      - alert: PosterQueueBacklog
+        expr: poster_queue_length > 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "任务队列堆积超过 10 个"
+          action: "检查 GPU Worker 是否卡死或开启 429/409 限流保护"
+
+      - alert: PosterHighP95Latency
+        expr: histogram_quantile(0.95, sum(rate(poster_task_duration_seconds_bucket[5m])) by (le)) > 60
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "生成任务 p95 延迟超过 60 秒"
+          action: "检查单次采样步数、分辨率设置及队列等待情况"
+
+      - alert: PosterHighGpuMemory
+        expr: poster_gpu_memory_used_mb / 8151 > 0.90
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU 显存占用超过 90%"
+          action: "排查是否存在多进程重复加载权重或显存未释放"
+
+      - alert: PosterHighGpuTemperature
+        expr: poster_gpu_temp_celsius > 80
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU 温度持续高于 80℃"
+          action: "检查设备散热与风扇转速，必要时降低并发与采样频率"
+
+      - alert: PosterHighFailureRate
+        expr: >
+          sum(rate(poster_task_duration_seconds_count{status="failed"}[10m]))
+          / clamp_min(sum(rate(poster_task_duration_seconds_count[10m])), 1) > 0.05
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "近 10 分钟任务失败率超过 5%"
+          action: "按 task_id 检索 logs/app.log JSON 日志排查异常堆栈"
